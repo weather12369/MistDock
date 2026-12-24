@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全问题（请勿公开披露）
+    url: https://github.com/weather12369/MistDock/security/advisories/new
+    about: 请按 SECURITY.md 的说明通过 GitHub Security Advisories 私密报告安全漏洞。

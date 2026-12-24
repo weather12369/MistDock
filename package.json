@@ -1,0 +1,55 @@
+{
+  "name": "mistdock",
+  "productName": "MistDock",
+  "version": "0.1.0",
+  "description": "Windows 液态玻璃灵感停靠站：长按快捷键呼出、拖入 / 整理 / 收藏图片与文件，并支持空格 + 拖拽的快速收藏圆盘。",
+  "main": "./out/main/index.js",
+  "author": "MistDock Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/weather12369/MistDock.git"
+  },
+  "homepage": "https://github.com/weather12369/MistDock#readme",
+  "bugs": {
+    "url": "https://github.com/weather12369/MistDock/issues"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src tests",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
+    "icons": "node scripts/generate-icons.mjs",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder --win nsis",
+    "ensure:electron": "node scripts/ensure-electron.mjs",
+    "postinstall": "node scripts/ensure-electron.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "framer-motion": "15.0.3",
+    "koffi": "3.5.1",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "uiohook-napi": "1.5.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "6.0.0",
+    "oxlint": "^1.99.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,51 @@
+name: 问题反馈
+description: 报告 MistDock 的缺陷或异常行为
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量提供可复现的信息。提交前请确认没有附带个人隐私文件或收藏库截图。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置面板页脚显示的版本，或安装包文件名
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统环境
+      description: Windows 版本、显示器数量与缩放比例
+      placeholder: Windows 11 23H2 · 单屏 · 150%
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 长按 Ctrl+Shift+Space 呼出面板
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志（可选）
+      description: 位于 `%APPDATA%\MistDock\logs\main.log`；请先移除个人信息。
+      render: text

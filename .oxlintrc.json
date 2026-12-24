@@ -1,0 +1,20 @@
+{
+  "plugins": ["typescript", "react", "react-hooks"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "typescript/no-explicit-any": "warn",
+    "react/react-in-jsx-scope": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/exhaustive-effect-dependencies": "warn",
+    "react/memo-dependencies": "warn",
+    "react-hooks/exhaustive-deps": "warn",
+    "eslint/no-shadow": "warn",
+    "eslint/preserve-caught-error": "warn"
+  },
+  "ignorePatterns": ["out/**", "release/**", "node_modules/**", "scripts/**", "build/**", ".npm-cache/**"]
+}

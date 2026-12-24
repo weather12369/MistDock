@@ -1,0 +1,68 @@
+# MistDock Windows packaging (electron-builder)
+# `npm run pack` -> release/win-unpacked/MistDock.exe (portable folder)
+# `npm run dist` -> release/MistDock-<version>-Setup-x64.exe (NSIS installer)
+appId: com.mistdock.app
+productName: MistDock
+copyright: Copyright © 2026 MistDock
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**
+  - resources/**
+  - package.json
+  # Renderer libraries are already bundled into out/renderer by Vite. Only
+  # koffi (+ its prebuilt @koromix/koffi-win32-x64 binary) is required at
+  # runtime from node_modules by the main process.
+  - "!node_modules/react/**"
+  - "!node_modules/react-dom/**"
+  - "!node_modules/scheduler/**"
+  - "!node_modules/framer-motion/**"
+  - "!node_modules/motion-dom/**"
+  - "!node_modules/motion-utils/**"
+  - "!node_modules/lucide-react/**"
+  - "!node_modules/@fontsource-variable/**"
+
+asar: true
+asarUnpack:
+  - node_modules/@koromix/**
+  - node_modules/koffi/**
+  # Global input hook for the quick-collect disc: prebuilt N-API binary plus
+  # node-gyp-build, which resolves the prebuild at require time.
+  - node_modules/uiohook-napi/**
+  - node_modules/node-gyp-build/**
+  - resources/**
+
+# Third-party notices ship next to app.asar in resources/ so the MIT / LGPL
+# texts travel with the installer (uiohook-napi bundles LGPL libuiohook).
+extraResources:
+  - THIRD_PARTY_NOTICES.md
+
+# Reuse the Electron binary already installed by npm; no extra download.
+electronDist: node_modules/electron/dist
+# koffi ships a prebuilt win32-x64 .node in @koromix/koffi-win32-x64.
+npmRebuild: false
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: MistDock-${version}-Setup-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MistDock
+  uninstallDisplayName: MistDock
+  deleteAppDataOnUninstall: false
+  language: "2052"
+  # Per-user assisted install never elevates; skipping the elevate.exe helper
+  # avoids staging a second copy of that binary in %TEMP% during the build.
+  packElevateHelper: false

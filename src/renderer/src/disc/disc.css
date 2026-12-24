@@ -1,0 +1,569 @@
+/* Quick-collect disc overlay (600×600 transparent window, docs/PHASE5.md).
+   The window is never focused and sits above Explorer during a Space + drag.
+   A nearly invisible hit background keeps the whole window an OLE drop target
+   (Filee does the same); only the ring, hub, pager and result pill are drawn. */
+
+:root {
+  color-scheme: light dark;
+
+  --disc-text: rgb(18 22 34 / 0.94);
+  --disc-text-2: rgb(24 30 46 / 0.62);
+  --disc-text-3: rgb(24 30 46 / 0.46);
+  --hub-bg: rgb(255 255 255 / 0.9);
+  --hub-border: rgb(255 255 255 / 0.94);
+  --hub-shadow:
+    0 10px 28px -8px rgb(10 16 36 / 0.34),
+    0 2px 6px rgb(10 16 36 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.86),
+    inset 0 0 0 1px rgb(22 28 46 / 0.06);
+  --pill-bg: rgb(255 255 255 / 0.94);
+  --pill-border: rgb(22 28 46 / 0.08);
+  --pill-shadow:
+    0 16px 36px -10px rgb(10 16 36 / 0.36),
+    0 4px 12px -4px rgb(10 16 36 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --pager-bg: rgb(255 255 255 / 0.74);
+  --pager-text: rgb(24 30 46 / 0.66);
+  --pager-shadow: 0 4px 12px -4px rgb(10 16 36 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  --tone-ok: #2f9e68;
+  --tone-info: #4669f2;
+  --tone-warn: #b7791d;
+  --tone-error: #c9413a;
+
+  /* Sub-ring slices: light frosted surface, accent gradient on hover. */
+  --sub-fill: rgb(255 255 255 / 0.84);
+  --sub-stroke: rgb(22 28 46 / 0.08);
+  --sub-text: rgb(20 26 44 / 0.92);
+  --sub-label-shadow: none;
+
+  --font-sans:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --disc-text: rgb(248 250 255 / 0.95);
+    --disc-text-2: rgb(236 241 252 / 0.66);
+    --disc-text-3: rgb(236 241 252 / 0.46);
+    --hub-bg: rgb(26 30 44 / 0.9);
+    --hub-border: rgb(255 255 255 / 0.12);
+    --hub-shadow:
+      0 12px 30px -8px rgb(0 0 0 / 0.62),
+      0 2px 6px rgb(0 0 0 / 0.3),
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    --pill-bg: rgb(26 30 44 / 0.94);
+    --pill-border: rgb(255 255 255 / 0.1);
+    --pill-shadow:
+      0 18px 40px -10px rgb(0 0 0 / 0.68),
+      0 4px 12px -4px rgb(0 0 0 / 0.42),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+    --pager-bg: rgb(20 24 36 / 0.76);
+    --pager-text: rgb(236 241 252 / 0.72);
+    --pager-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    --tone-ok: #58d08f;
+    --tone-info: #9bb3ff;
+    --tone-warn: #edb65c;
+    --tone-error: #f0796f;
+    --sub-fill: rgb(46 53 74 / 0.88);
+    --sub-stroke: rgb(255 255 255 / 0.14);
+    --sub-text: rgb(242 246 255 / 0.94);
+    --sub-label-shadow: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--disc-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  cursor: default;
+}
+
+.disc-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Near-transparent hit background: the whole 600×600 window must stay an OLE
+     drop target while the drag is in flight (Filee uses #01000000). */
+  background: rgba(0, 0, 0, 0.004);
+}
+
+.disc-ring-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.disc-ring {
+  position: absolute;
+  inset: 0;
+}
+
+.disc-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Slices
+   --------------------------------------------------------------------------- */
+
+/* Hovered slices pop out along their mid line (Filee PopOut = 7 DIP); the
+   offsets come from the slice's mid angle as --pop-x / --pop-y. */
+.disc-slice {
+  transform-box: view-box;
+  transform-origin: 300px 300px;
+  transform: translate(0px, 0px) scale(1);
+  filter: drop-shadow(0 5px 12px rgb(10 16 36 / 0.2));
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease,
+    filter 160ms ease;
+  will-change: transform, opacity, filter;
+}
+
+.disc-slice.is-active {
+  transform: translate(var(--pop-x, 0px), var(--pop-y, 0px)) scale(1.015);
+  filter: drop-shadow(0 12px 22px rgb(10 16 36 / 0.34)) brightness(1.07) saturate(1.06);
+}
+
+.disc-slice.is-dim {
+  opacity: 0.28;
+  filter: saturate(0.55) drop-shadow(0 2px 6px rgb(10 16 36 / 0.12));
+}
+
+.disc-ring[data-processing='true'] .disc-slice.is-active {
+  transform: translate(var(--pop-x, 0px), var(--pop-y, 0px)) scale(1.01);
+}
+
+/* Group mark: a small chevron on the outer edge of slices that open a sub-ring. */
+.disc-chevron {
+  transform-box: view-box;
+  transform-origin: 300px 300px;
+  transform: translate(0px, 0px);
+  pointer-events: none;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease;
+  will-change: transform, opacity;
+}
+
+.disc-chevron.is-active {
+  transform: translate(var(--pop-x, 0px), var(--pop-y, 0px));
+}
+
+.disc-chevron.is-dim {
+  opacity: 0.3;
+}
+
+/* ---------------------------------------------------------------------------
+   Sub-ring (direct child folders of an expanded slice, Filee group ring)
+   --------------------------------------------------------------------------- */
+
+.disc-sub-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.disc-sub-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.disc-sub-slice {
+  fill: var(--sub-fill);
+  stroke: var(--sub-stroke);
+  stroke-width: 1;
+  transform-box: view-box;
+  transform-origin: 300px 300px;
+  transform: scale(1);
+  filter: drop-shadow(0 3px 7px rgb(10 16 36 / 0.16));
+  transition:
+    fill 140ms ease,
+    stroke 140ms ease,
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 160ms ease;
+}
+
+.disc-sub-slice.is-hover {
+  fill: url(#disc-tone-sub);
+  stroke: rgb(255 255 255 / 0.42);
+  transform: scale(1.035);
+  filter: drop-shadow(0 8px 16px rgb(10 16 36 / 0.32));
+}
+
+.disc-sub-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.disc-sub-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 78px;
+  color: var(--sub-text);
+  text-shadow: var(--sub-label-shadow);
+  transform: translate(-50%, -50%);
+  transition: color 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.disc-sub-label svg {
+  flex: none;
+  opacity: 0.86;
+}
+
+.disc-sub-label-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 620;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-align: center;
+  word-break: break-word;
+}
+
+.disc-sub-layer.is-dense .disc-sub-label {
+  width: 68px;
+}
+
+.disc-sub-layer.is-dense .disc-sub-label-name {
+  font-size: 9.5px;
+}
+
+.disc-sub-layer.is-very-dense .disc-sub-label {
+  width: 56px;
+}
+
+.disc-sub-layer.is-very-dense .disc-sub-label svg {
+  display: none;
+}
+
+.disc-sub-layer.is-very-dense .disc-sub-label-name {
+  font-size: 8.5px;
+  line-height: 1.12;
+}
+
+.disc-sub-label.is-hover {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(8 12 30 / 0.36);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+/* ---------------------------------------------------------------------------
+   Slice labels
+   --------------------------------------------------------------------------- */
+
+.disc-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.disc-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 92px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(8 12 30 / 0.34);
+  transform: translate(-50%, -50%) scale(1);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease;
+  will-change: transform, opacity;
+}
+
+.disc-label.is-active {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.disc-label.is-dim {
+  opacity: 0.35;
+}
+
+.disc-label svg {
+  flex: none;
+  opacity: 0.95;
+}
+
+.disc-label-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 92px;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-align: center;
+  word-break: break-word;
+}
+
+/* ---------------------------------------------------------------------------
+   Centre hub
+   --------------------------------------------------------------------------- */
+
+/* Anchored to the ring centre (300, 300) rather than 50%: the transparent
+   window's initial inner size can differ by a pixel or two before it is shown. */
+.disc-hub {
+  position: absolute;
+  left: 300px;
+  top: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 152px;
+  height: 152px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--hub-bg);
+  border: 1px solid var(--hub-border);
+  box-shadow: var(--hub-shadow);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.disc-hub-icon {
+  color: var(--disc-text-2);
+}
+
+.disc-hub-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--disc-text-2);
+}
+
+.disc-hub-title {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--disc-text);
+}
+
+.disc-hub-target {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 124px;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.disc-hub-sub {
+  max-width: 124px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--disc-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.disc-hub-error {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 122px;
+  max-height: 2.7em;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--disc-text-3);
+  word-break: break-word;
+}
+
+.disc-hub-warn {
+  color: var(--tone-warn);
+}
+
+.disc-spin {
+  color: var(--tone-info);
+  animation: disc-spin 0.9s linear infinite;
+}
+
+@keyframes disc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Page indicator (only when there is more than one page)
+   --------------------------------------------------------------------------- */
+
+.disc-pager {
+  position: absolute;
+  left: 300px;
+  top: 492px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--pager-bg);
+  box-shadow: var(--pager-shadow);
+  color: var(--pager-text);
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.disc-pager-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--disc-text);
+}
+
+.disc-pager-sep {
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------------------
+   Result pill
+   --------------------------------------------------------------------------- */
+
+.disc-result-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 600px;
+  height: 600px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.disc-pill {
+  --tone: var(--tone-info);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 180px;
+  max-width: 460px;
+  padding: 14px 20px 14px 16px;
+  border-radius: 22px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  box-shadow: var(--pill-shadow);
+  will-change: transform, opacity;
+}
+
+.disc-pill.is-ok {
+  --tone: var(--tone-ok);
+}
+
+.disc-pill.is-info {
+  --tone: var(--tone-info);
+}
+
+.disc-pill.is-warn {
+  --tone: var(--tone-warn);
+}
+
+.disc-pill.is-error {
+  --tone: var(--tone-error);
+}
+
+.disc-pill-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: var(--tone);
+}
+
+.disc-pill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.disc-pill-title {
+  max-width: 360px;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--disc-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.disc-pill-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 360px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--disc-text-2);
+  word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc-slice,
+  .disc-chevron,
+  .disc-label,
+  .disc-sub-slice,
+  .disc-sub-label {
+    transition: none;
+  }
+
+  .disc-spin {
+    animation-duration: 2.4s;
+  }
+}
