@@ -1,5 +1,7 @@
 # MistDock
 
+**简体中文** | [English](README.en.md)
+
 **把灵感临时停靠在屏幕上的液态玻璃收藏夹。**
 
 按住全局快捷键呼出面板，拖入图片与文件，用文件夹、搜索、排序、多选与右键菜单整理，再直接拖进 Figma、AI 工具、浏览器或资源管理器；松开快捷键即收起。另附「空格 + 拖拽」的快速收藏圆盘，在资源管理器里直接把文件放进收藏夹的某个文件夹。
@@ -192,6 +194,7 @@ build/         electron-builder 使用的 icon.ico（由 npm run icons 生成）
 | [RELEASE.md](RELEASE.md) | 构建、校验、发布与回滚 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [docs/RELEASE_NOTES_v0.1.0.md](docs/RELEASE_NOTES_v0.1.0.md) | v0.1.0 发布说明、产物大小与 SHA-256 |
+| [docs/RELEASE_NOTES_v0.1.0.en.md](docs/RELEASE_NOTES_v0.1.0.en.md) | v0.1.0 release notes (English) |
 | [docs/PHASE1.md](docs/PHASE1.md) – [docs/PHASE5.md](docs/PHASE5.md) | 各阶段实现与验收记录（含截图） |
 | [docs/PHASE6_AUDIT.md](docs/PHASE6_AUDIT.md) | 发布门禁审计与验证缺口 |
 | [docs/PRIVACY.md](docs/PRIVACY.md) / [SECURITY.md](SECURITY.md) | 数据与隐私说明 / 安全策略 |
